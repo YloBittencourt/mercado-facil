@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Aplicativo mobile para lista de compras no supermercado, comparador de preços entre mercados e calculadora de custo-benefício." />
+  <meta name="theme-color" content="#15803D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Mercado Fácil" />
+  <title>Mercado Fácil — Compras, Preços e Custo-Benefício</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 11h14l-1.5 8.2a2 2 0 0 1-2 1.8H8.5a2 2 0 0 1-2-1.8L5 11Z" />
+            <path d="M3 11h18" />
+            <path d="M9 11 11 6" />
+            <path d="M15 11 13 6" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="app-title">Mercado Fácil</h1>
+          <p class="app-subtitle" id="header-subtitle">Lista de compras</p>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" id="btn-app-menu" aria-label="Opções do aplicativo" title="Opções">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="5" r="1.5" />
+          <circle cx="12" cy="12" r="1.5" />
+          <circle cx="12" cy="19" r="1.5" />
+        </svg>
+      </button>
+    </header>
+
+    <main class="app-main">
+      <!-- ABA 1: LISTA -->
+      <section id="panel-lista" class="tab-panel is-active" aria-labelledby="tab-lista">
+        <div id="lista-summary" class="card"></div>
+
+        <form id="quick-add-form" class="quick-add-row" autocomplete="off">
+          <label for="quick-add-input" class="sr-only">Adicionar item à lista</label>
+          <input id="quick-add-input" class="input-field" type="text" placeholder="Adicionar item à lista..." enterkeyhint="done" />
+          <button type="submit" class="btn btn-primary btn-square" aria-label="Adicionar item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <button type="button" id="btn-new-item-sheet" class="btn btn-secondary btn-square" aria-label="Adicionar item com detalhes" title="Item detalhado">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 6h16M4 12h10M4 18h6M16 18h6M19 15v6" />
+            </svg>
+          </button>
+        </form>
+
+        <div id="lista-filters" class="pill-strip" role="tablist" aria-label="Filtros da lista"></div>
+        <div id="lista-content" class="form-stack"></div>
+      </section>
+
+      <!-- ABA 2: MERCADOS -->
+      <section id="panel-mercados" class="tab-panel" aria-labelledby="tab-mercados">
+        <div class="section-row">
+          <p class="section-label">Meus mercados</p>
+          <button type="button" id="btn-manage-markets" class="btn btn-ghost">Gerenciar</button>
+        </div>
+        <div id="markets-strip" class="pill-strip" aria-label="Supermercados cadastrados"></div>
+
+        <div id="markets-summary" class="card"></div>
+
+        <div class="search-row">
+          <label for="markets-search" class="sr-only">Buscar produto</label>
+          <input id="markets-search" class="input-field" type="search" placeholder="Buscar produto..." />
+          <button type="button" id="btn-add-product" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>Produto</span>
+          </button>
+        </div>
+
+        <div id="markets-filter-strip" class="pill-strip" aria-label="Filtrar por mercado mais barato"></div>
+        <div id="markets-products" class="form-stack"></div>
+      </section>
+
+      <!-- ABA 3: CALCULADORA -->
+      <section id="panel-calc" class="tab-panel" aria-labelledby="tab-calc">
+        <div id="calc-mode-selector" class="segmented-control" role="tablist" aria-label="Tipo de medida"></div>
+
+        <div class="pill-strip" id="calc-presets" aria-label="Exemplos rápidos"></div>
+
+        <div id="calc-results" aria-live="polite"></div>
+
+        <div id="calc-options" class="form-stack"></div>
+
+        <button type="button" id="btn-add-calc-option" class="btn btn-secondary btn-block">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>Adicionar opção</span>
+        </button>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <button type="button" id="tab-lista" class="nav-tab is-active" data-tab="lista" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="20" r="1.5" />
+          <circle cx="17" cy="20" r="1.5" />
+          <path d="M3 4h2l2.4 10.6a2 2 0 0 0 2 1.4h7.8a2 2 0 0 0 2-1.5L21 7H6.2" />
+        </svg>
+        <span>Lista</span>
+        <span id="nav-lista-badge" class="nav-badge is-hidden">0</span>
+      </button>
+
+      <button type="button" id="tab-mercados" class="nav-tab" data-tab="mercados">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l1.6-4.5A2 2 0 0 1 6.5 3h11a2 2 0 0 1 1.9 1.5L21 9" />
+          <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+          <path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8" />
+        </svg>
+        <span>Mercados</span>
+      </button>
+
+      <button type="button" id="tab-calc" class="nav-tab" data-tab="calc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="3" width="16" height="18" rx="3" />
+          <path d="M8 7h8" />
+          <path d="M8 12h2M14 12h2M8 16h2M14 16h2" />
+        </svg>
+        <span>Calculadora</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Bottom Sheet / Modal -->
+  <div id="sheet-backdrop" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet" id="sheet-panel">
+      <div class="sheet-header">
+        <h2 id="sheet-title" class="sheet-title"></h2>
+        <button type="button" class="icon-btn" id="sheet-close" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
