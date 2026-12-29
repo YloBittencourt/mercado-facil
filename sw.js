@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mercado-facil-v1';
+const CACHE_NAME = 'mercado-facil-v2';
 const ASSETS = [
   './',
   './index.html',

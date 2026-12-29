@@ -463,7 +463,8 @@
 
   function createSeedState() {
     return {
-      activeTab: 'lista',
+      activeTab: 'inicio',
+      homeMigrated: true,
       budget: 250,
       listaFilter: 'all',
       checkedExpanded: true,
@@ -586,7 +587,7 @@
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object') return createSeedState();
       const seed = createSeedState();
-      return {
+      const merged = {
         ...seed,
         ...parsed,
         markets: Array.isArray(parsed.markets) ? parsed.markets : seed.markets,
@@ -597,6 +598,11 @@
             ? parsed.calc
             : seed.calc,
       };
+      if (!parsed.homeMigrated) {
+        merged.activeTab = 'inicio';
+        merged.homeMigrated = true;
+      }
+      return merged;
     } catch (_) {
       return createSeedState();
     }
@@ -617,6 +623,14 @@
     headerSubtitle: document.getElementById('header-subtitle'),
     navTabs: Array.from(document.querySelectorAll('.nav-tab')),
     navListaBadge: document.getElementById('nav-lista-badge'),
+    panelInicio: document.getElementById('panel-inicio'),
+    homeQuickAddForm: document.getElementById('home-quick-add-form'),
+    homeQuickAddInput: document.getElementById('home-quick-add-input'),
+    homeSummary: document.getElementById('home-summary'),
+    homeMarketHighlight: document.getElementById('home-market-highlight'),
+    homeShortcuts: document.getElementById('home-shortcuts'),
+    homeAisles: document.getElementById('home-aisles'),
+    homePendingPreview: document.getElementById('home-pending-preview'),
     panelLista: document.getElementById('panel-lista'),
     panelMercados: document.getElementById('panel-mercados'),
     panelCalc: document.getElementById('panel-calc'),
@@ -645,6 +659,81 @@
     sheetClose: document.getElementById('sheet-close'),
     toast: document.getElementById('toast'),
   };
+
+  // ---------- Visual Metadata (Colored Supermarket Aisles & Icons) ----------
+
+  const STORE_ICON_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.6-4.5A2 2 0 0 1 6.5 3h11a2 2 0 0 1 1.9 1.5L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/></svg>';
+
+  const CART_ICON_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 10.6a2 2 0 0 0 2 1.4h7.8a2 2 0 0 0 2-1.5L21 7H6.2"/></svg>';
+
+  const CALC_ICON_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7h8"/><path d="M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>';
+
+  const LIST_ICON_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8.5 8.5h7M8.5 12.5h7M8.5 16.5h4.5"/></svg>';
+
+  const CATEGORY_META = {
+    Hortifruti: {
+      slug: 'hortifruti',
+      shortLabel: 'Hortifruti',
+      iconSvg:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
+    },
+    Mercearia: {
+      slug: 'mercearia',
+      shortLabel: 'Mercearia',
+      iconSvg:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+    },
+    'Laticínios': {
+      slug: 'laticinios',
+      shortLabel: 'Laticínios',
+      iconSvg:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8"/><path d="M9 2v3l-3 4v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9l-3-4V2"/><path d="M6 13h12"/></svg>',
+    },
+    'Carnes e Frios': {
+      slug: 'carnes',
+      shortLabel: 'Carnes',
+      iconSvg:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12.5" cy="8.5" r="2.5"/><path d="M12.5 2a6.5 6.5 0 0 0-6.22 4.6c-1.1 3.13-.78 3.9-3.18 6.08A3 3 0 0 0 5 18c4 0 8.4-1.8 11.4-4.3A6.5 6.5 0 0 0 12.5 2Z"/><path d="m18.5 6 2.19 4.5a6.48 6.48 0 0 1 .31 2 6.49 6.49 0 0 1-2.6 5.2C15.4 20.2 11 22 7 22a3 3 0 0 1-2.68-1.66L2.4 16.5"/></svg>',
+    },
+    Bebidas: {
+      slug: 'bebidas',
+      shortLabel: 'Bebidas',
+      iconSvg:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 1.75 12.28a2 2 0 0 0 2 1.72h4.54a2 2 0 0 0 2-1.72L18 8"/><path d="M5 8h14"/><path d="M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0"/><path d="m12 8 1-6h2"/></svg>',
+    },
+    Padaria: {
+      slug: 'padaria',
+      shortLabel: 'Padaria',
+      iconSvg:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11a4 4 0 0 1-1-7.8A8 8 0 0 1 12 2a8 8 0 0 1 8 1.2A4 4 0 0 1 19 11v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7Z"/><path d="M9 7v2M15 7v2"/></svg>',
+    },
+    Limpeza: {
+      slug: 'limpeza',
+      shortLabel: 'Limpeza',
+      iconSvg:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>',
+    },
+    Higiene: {
+      slug: 'higiene',
+      shortLabel: 'Higiene',
+      iconSvg:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7C12 2.7 6 9.5 6 14a6 6 0 0 0 12 0c0-4.5-6-11.3-6-11.3Z"/></svg>',
+    },
+    Outros: {
+      slug: 'outros',
+      shortLabel: 'Outros',
+      iconSvg:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="m3 17 9 5 9-5"/><path d="m3 12 9 5 9-5"/></svg>',
+    },
+  };
+
+  function getCategoryMeta(cat) {
+    return CATEGORY_META[cat] || CATEGORY_META.Outros;
+  }
 
   function showToast(msg) {
     if (!els.toast) return;
@@ -700,17 +789,30 @@
   // ---------- Navigation ----------
 
   const TAB_SUBTITLES = {
+    inicio: 'Suas compras mais inteligentes',
     lista: 'Lista de compras',
-    mercados: 'Comparar preços entre mercados',
+    mercados: 'Comparador de mercados',
     calc: 'Calculadora de custo-benefício',
   };
 
+  function renderActiveTab() {
+    updateNavBadge();
+    if (state.activeTab === 'inicio') renderInicio();
+    else if (state.activeTab === 'lista') renderLista();
+    else if (state.activeTab === 'mercados') renderMercados();
+    else if (state.activeTab === 'calc') {
+      renderCalcChromeAndOptions();
+      updateCalcLiveResults();
+    }
+  }
+
   function setActiveTab(tabId) {
-    if (!TAB_SUBTITLES[tabId]) tabId = 'lista';
+    if (!TAB_SUBTITLES[tabId]) tabId = 'inicio';
     state.activeTab = tabId;
     saveState();
 
     els.headerSubtitle.textContent = TAB_SUBTITLES[tabId];
+    els.panelInicio.classList.toggle('is-active', tabId === 'inicio');
     els.panelLista.classList.toggle('is-active', tabId === 'lista');
     els.panelMercados.classList.toggle('is-active', tabId === 'mercados');
     els.panelCalc.classList.toggle('is-active', tabId === 'calc');
@@ -722,12 +824,7 @@
       else btn.removeAttribute('aria-current');
     }
 
-    if (tabId === 'lista') renderLista();
-    if (tabId === 'mercados') renderMercados();
-    if (tabId === 'calc') {
-      renderCalcChromeAndOptions();
-      updateCalcLiveResults();
-    }
+    renderActiveTab();
   }
 
   function updateNavBadge() {
@@ -736,21 +833,182 @@
     els.navListaBadge.classList.toggle('is-hidden', pending === 0);
   }
 
+  // ---------- TAB 0: INÍCIO ----------
+
+  function renderInicio() {
+    const totals = computeShoppingTotals(state.shoppingList, state.budget);
+    const comparison = computeMarketComparison(state.markets, state.comparedProducts);
+    const pendingItems = state.shoppingList.filter((i) => !i.checked);
+
+    // 1. Resumo da Compra
+    const budgetBlock =
+      totals.budget != null
+        ? `<button type="button" class="text-right" data-action="edit-budget">
+            <p class="summary-label">Orçamento</p>
+            <p class="summary-value-md tabular-nums ${totals.isOverBudget ? 'text-error' : ''}">${formatBRL(totals.budget)}</p>
+          </button>`
+        : `<button type="button" class="text-right" data-action="edit-budget">
+            <p class="summary-label">Orçamento</p>
+            <p class="summary-value-md text-primary">Definir</p>
+          </button>`;
+
+    els.homeSummary.innerHTML = `
+      <h2 class="home-summary-title">${CART_ICON_SVG}<span>Resumo da Compra</span></h2>
+      <div class="summary-grid">
+        <div>
+          <p class="summary-label">No carrinho</p>
+          <p class="summary-value-lg tabular-nums ${totals.isOverBudget ? 'text-error' : ''}">${formatBRL(totals.checkedTotal)}</p>
+        </div>
+        ${budgetBlock}
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill ${totals.isOverBudget ? 'is-over' : ''}" style="width: ${totals.progressPct}%"></div>
+      </div>
+      <div class="home-summary-footer">
+        <span class="home-summary-count">${totals.checkedCount} de ${totals.totalCount} itens no carrinho</span>
+        <button type="button" class="btn btn-primary btn-sm" data-go-tab="lista">Abrir lista →</button>
+      </div>
+    `;
+
+    // 2. Cartaz de Oferta — Melhor mercado hoje
+    if (comparison.bestSingleMarket != null) {
+      const best = comparison.bestSingleMarket;
+      const savingsSub =
+        comparison.savingsVsHighest > 0
+          ? `Total ${formatBRL(best.total)} · Economize ${formatBRL(comparison.savingsVsHighest)} (${formatNumberBR(comparison.savingsVsHighestPct, 0)}%)`
+          : `Total ${formatBRL(best.total)} · ${best.pricedCount}/${comparison.totalProducts} itens comparados`;
+      els.homeMarketHighlight.innerHTML = `
+        <div class="home-promo-card">
+          <span class="promo-sticker">Mais barato hoje</span>
+          <p class="home-promo-title">${escapeHtml(best.name)} vence na sua cesta</p>
+          <p class="home-promo-sub tabular-nums">${savingsSub}</p>
+          <button type="button" class="btn-promo-white" data-go-tab="mercados">Comparar</button>
+        </div>
+      `;
+    } else {
+      els.homeMarketHighlight.innerHTML = `
+        <div class="home-promo-card">
+          <span class="promo-sticker">Compare preços</span>
+          <p class="home-promo-title">Descubra onde sai mais barato</p>
+          <p class="home-promo-sub">Cadastre os preços dos seus mercados para ver a economia real.</p>
+          <button type="button" class="btn-promo-white" data-go-tab="mercados">Abrir mercados</button>
+        </div>
+      `;
+    }
+
+    // 3. Atalhos rápidos
+    const pendingLabel =
+      totals.pendingCount === 0
+        ? 'Tudo pronto'
+        : totals.pendingCount === 1
+        ? '1 faltando'
+        : `${totals.pendingCount} faltando`;
+    const marketsLabel =
+      state.markets.length === 1 ? '1 salvo' : `${state.markets.length} salvos`;
+
+    els.homeShortcuts.innerHTML = `
+      <button type="button" class="shortcut-tile is-orange" data-go-tab="lista">
+        <span class="shortcut-icon">${LIST_ICON_SVG}</span>
+        <span class="shortcut-title">Lista</span>
+        <span class="shortcut-sub">${escapeHtml(pendingLabel)}</span>
+      </button>
+      <button type="button" class="shortcut-tile is-green" data-go-tab="mercados">
+        <span class="shortcut-icon">${STORE_ICON_SVG}</span>
+        <span class="shortcut-title">Mercados</span>
+        <span class="shortcut-sub">${escapeHtml(marketsLabel)}</span>
+      </button>
+      <button type="button" class="shortcut-tile is-purple" data-go-tab="calc">
+        <span class="shortcut-icon">${CALC_ICON_SVG}</span>
+        <span class="shortcut-title">Calculadora</span>
+        <span class="shortcut-sub">Rende mais</span>
+      </button>
+    `;
+
+    // 4. Corredores (ativos primeiro, depois demais)
+    const countByCat = {};
+    for (const item of state.shoppingList) {
+      if (!item.checked) {
+        countByCat[item.category] = (countByCat[item.category] || 0) + 1;
+      }
+    }
+    const orderedCats = [...CATEGORIES].sort((a, b) => {
+      const hasA = state.shoppingList.some((i) => i.category === a) ? 1 : 0;
+      const hasB = state.shoppingList.some((i) => i.category === b) ? 1 : 0;
+      return hasB - hasA;
+    });
+
+    els.homeAisles.innerHTML = orderedCats
+      .map((cat) => {
+        const meta = getCategoryMeta(cat);
+        const pendingCatCount = countByCat[cat] || 0;
+        return `
+          <button type="button" class="aisle-pill cat-${meta.slug}" data-go-aisle="${escapeHtml(cat)}">
+            ${meta.iconSvg}
+            <span>${escapeHtml(meta.shortLabel)}</span>
+            ${pendingCatCount > 0 ? `<span class="aisle-pill-count tabular-nums">${pendingCatCount}</span>` : ''}
+          </button>
+        `;
+      })
+      .join('');
+
+    // 5. Prévia — Faltam na lista (até 4 itens)
+    if (pendingItems.length === 0) {
+      els.homePendingPreview.innerHTML = `
+        <div class="card card-tight empty-state">
+          <p style="margin-bottom:8px;">${state.shoppingList.length === 0 ? 'Sua lista ainda está vazia. Use a barra acima para começar!' : 'Tudo no carrinho! Boas compras!'}</p>
+          <button type="button" class="btn btn-soft-primary btn-sm" data-go-tab="lista">Abrir lista</button>
+        </div>
+      `;
+    } else {
+      const preview = pendingItems.slice(0, 4);
+      els.homePendingPreview.innerHTML = `
+        <div class="home-pending-card">
+          ${preview
+            .map((item) => {
+              const qty = Number(item.qty) > 0 ? Number(item.qty) : 1;
+              const price = parseBRNumber(item.unitPrice);
+              const hasPrice = price != null && price >= 0;
+              return `
+                <div class="home-pending-row">
+                  <button type="button" class="check-btn" role="checkbox" aria-checked="false" aria-label="Marcar ${escapeHtml(item.name)}" data-action="toggle-item" data-id="${escapeHtml(item.id)}">
+                    <span class="check-box"></span>
+                  </button>
+                  <button type="button" class="home-pending-info" data-action="edit-item" data-id="${escapeHtml(item.id)}">
+                    <span class="home-pending-name">${escapeHtml(item.name)}</span>
+                    <span class="home-pending-meta tabular-nums">${formatNumberBR(qty, 2)} ${escapeHtml(item.unit || 'un')} · ${escapeHtml(item.category)}</span>
+                  </button>
+                  <button type="button" class="price-pill tabular-nums ${hasPrice ? '' : 'is-empty'}" data-action="edit-item-price" data-id="${escapeHtml(item.id)}">
+                    ${hasPrice ? formatBRL(price) : '+ Preço'}
+                  </button>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      `;
+    }
+  }
+
   // ---------- TAB 1: LISTA ----------
 
   function renderLista() {
     updateNavBadge();
     const totals = computeShoppingTotals(state.shoppingList, state.budget);
 
-    let budgetStatusHtml = '';
+    const checkIconMini =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+    const alertIconMini =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>';
+
+    let budgetPillHtml = '';
     if (totals.budget != null) {
       if (totals.isOverBudget) {
-        budgetStatusHtml = `<span class="budget-row-status text-error tabular-nums">Passou ${formatBRL(Math.abs(totals.budgetRemaining))}</span>`;
+        budgetPillHtml = `<span class="budget-pill is-over tabular-nums">${alertIconMini}<span>Passou ${formatBRL(Math.abs(totals.budgetRemaining))} · ${formatBRL(totals.budget)}</span></span>`;
       } else {
-        budgetStatusHtml = `<span class="budget-row-status text-success tabular-nums">Restam ${formatBRL(totals.budgetRemaining)}</span>`;
+        budgetPillHtml = `<span class="budget-pill is-ok tabular-nums">${checkIconMini}<span>Dentro do orçamento · ${formatBRL(totals.budget)}</span></span>`;
       }
     } else {
-      budgetStatusHtml = `<span class="budget-row-status text-muted">Definir limite</span>`;
+      budgetPillHtml = `<span class="budget-pill is-empty">Definir orçamento</span>`;
     }
 
     els.listaSummary.innerHTML = `
@@ -774,11 +1032,7 @@
         </div>
       </div>
       <button type="button" class="budget-row" data-action="edit-budget">
-        <span class="budget-row-label">
-          <span>Orçamento:</span>
-          <strong class="tabular-nums">${totals.budget != null ? formatBRL(totals.budget) : 'não definido'}</strong>
-        </span>
-        ${budgetStatusHtml}
+        ${budgetPillHtml}
       </button>
     `;
 
@@ -794,16 +1048,16 @@
     }
 
     const filterButtons = [
-      { id: 'all', label: `Todos (${totals.totalCount})` },
-      { id: 'pending', label: `Faltam (${totals.pendingCount})` },
-      { id: 'checked', label: `No carrinho (${totals.checkedCount})` },
-      ...activeCats.map((cat) => ({ id: 'cat:' + cat, label: cat })),
+      { id: 'all', label: `Todos (${totals.totalCount})`, catSlug: null },
+      { id: 'pending', label: `Faltam (${totals.pendingCount})`, catSlug: null },
+      { id: 'checked', label: `No carrinho (${totals.checkedCount})`, catSlug: null },
+      ...activeCats.map((cat) => ({ id: 'cat:' + cat, label: cat, catSlug: getCategoryMeta(cat).slug })),
     ];
 
     els.listaFilters.innerHTML = filterButtons
       .map(
         (f) =>
-          `<button type="button" class="pill ${state.listaFilter === f.id ? 'is-active' : ''}" data-lista-filter="${escapeHtml(f.id)}">${escapeHtml(f.label)}</button>`
+          `<button type="button" class="pill ${f.catSlug ? 'pill-cat cat-' + f.catSlug : ''} ${state.listaFilter === f.id ? 'is-active' : ''}" data-lista-filter="${escapeHtml(f.id)}">${escapeHtml(f.label)}</button>`
       )
       .join('');
 
@@ -830,14 +1084,18 @@
 
     let html = '';
 
-    // Group pending by category
+    // Group pending by color-coded supermarket aisle
     for (const cat of CATEGORIES) {
       const catItems = pendingItems.filter((i) => i.category === cat);
       if (catItems.length === 0) continue;
+      const meta = getCategoryMeta(cat);
       html += `
         <div class="category-group">
-          <div class="category-header">
-            <h2 class="category-title">${escapeHtml(cat)}</h2>
+          <div class="category-header cat-${meta.slug}">
+            <span class="category-title-wrap">
+              ${meta.iconSvg}
+              <h2 class="category-title">${escapeHtml(cat)}</h2>
+            </span>
             <span class="category-count tabular-nums">${catItems.length}</span>
           </div>
           <div class="item-list">
@@ -851,7 +1109,7 @@
     if (checkedItems.length > 0) {
       const showItems = state.listaFilter === 'checked' || state.checkedExpanded;
       html += `
-        <div class="category-group">
+        <div class="checked-wrap">
           <button type="button" class="checked-section-header" data-action="toggle-checked">
             <span>No carrinho (${checkedItems.length})</span>
             <span>${showItems ? 'Ocultar' : 'Mostrar'}</span>
@@ -859,8 +1117,10 @@
           ${
             showItems
               ? `
-            <div class="item-list">
-              ${checkedItems.map(renderShoppingItemRow).join('')}
+            <div class="category-group">
+              <div class="item-list">
+                ${checkedItems.map(renderShoppingItemRow).join('')}
+              </div>
             </div>
             <div class="checked-actions">
               <button type="button" class="btn btn-secondary" data-action="uncheck-all">Desmarcar todos</button>
@@ -947,7 +1207,7 @@
             state.budget = null;
             saveState();
             closeSheet();
-            renderLista();
+            renderActiveTab();
             showToast('Orçamento removido');
           });
         }
@@ -963,7 +1223,7 @@
           }
           saveState();
           closeSheet();
-          renderLista();
+          renderActiveTab();
         });
       }
     );
@@ -978,7 +1238,7 @@
       'Preço unitário',
       `
       <form id="item-price-form" class="form-stack">
-        <p style="margin:0;font-weight:600;">${escapeHtml(item.name)}</p>
+        <p style="margin:0;font-weight:700;">${escapeHtml(item.name)}</p>
         ${
           hint
             ? `<button type="button" class="btn btn-secondary" id="btn-use-hint">Usar menor preço: ${formatBRL(hint.price)} (${escapeHtml(hint.marketName)})</button>`
@@ -1015,7 +1275,7 @@
             item.unitPrice = null;
             saveState();
             closeSheet();
-            renderLista();
+            renderActiveTab();
           });
         }
         container.querySelector('#item-price-form').addEventListener('submit', (e) => {
@@ -1033,16 +1293,16 @@
           }
           saveState();
           closeSheet();
-          renderLista();
+          renderActiveTab();
           showToast('Preço atualizado');
         });
       }
     );
   }
 
-  function openItemSheet(existingItem) {
+  function openItemSheet(existingItem, defaultCategory) {
     const isEdit = Boolean(existingItem);
-    let selectedCat = existingItem ? existingItem.category : 'Mercearia';
+    let selectedCat = existingItem ? existingItem.category : defaultCategory || 'Mercearia';
 
     openSheet(
       isEdit ? 'Editar item' : 'Novo item na lista',
@@ -1057,7 +1317,7 @@
           <div class="cat-picker" id="item-cat-picker">
             ${CATEGORIES.map(
               (cat) =>
-                `<button type="button" class="pill ${selectedCat === cat ? 'is-active' : ''}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
+                `<button type="button" class="pill pill-cat cat-${getCategoryMeta(cat).slug} ${selectedCat === cat ? 'is-active' : ''}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
             ).join('')}
           </div>
         </div>
@@ -1104,7 +1364,7 @@
             state.shoppingList = state.shoppingList.filter((i) => i.id !== existingItem.id);
             saveState();
             closeSheet();
-            renderLista();
+            renderActiveTab();
             showToast('Item removido');
           });
         }
@@ -1148,7 +1408,7 @@
           }
           saveState();
           closeSheet();
-          renderLista();
+          renderActiveTab();
         });
       }
     );
@@ -1183,12 +1443,12 @@
   function renderMercados() {
     const comparison = computeMarketComparison(state.markets, state.comparedProducts);
 
-    // Market strip
+    // Brand-colored market strip
     els.marketsStrip.innerHTML =
       state.markets
         .map(
-          (m) =>
-            `<button type="button" class="pill" data-action="edit-market" data-id="${escapeHtml(m.id)}">${escapeHtml(m.name)}</button>`
+          (m, idx) =>
+            `<button type="button" class="pill mkt-tone-${idx % 5}" data-action="edit-market" data-id="${escapeHtml(m.id)}">${STORE_ICON_SVG}<span>${escapeHtml(m.name)}</span></button>`
         )
         .join('') +
       `<button type="button" class="pill pill-add" data-action="add-market">+ Mercado</button>`;
@@ -1196,49 +1456,63 @@
     // Smart basket summary
     if (state.markets.length === 0) {
       els.marketsSummary.innerHTML = `
-        <div class="empty-state">
+        <div class="card empty-state">
           <p>Adicione pelo menos um mercado para comparar preços.</p>
           <button type="button" class="btn btn-primary" data-action="add-market">+ Adicionar mercado</button>
         </div>
       `;
     } else if (comparison.bestSingleMarket == null) {
       els.marketsSummary.innerHTML = `
-        <p class="summary-label">Resumo da cesta</p>
-        <p style="margin:4px 0 0;font-size:13px;" class="text-muted">Preencha preços nos produtos abaixo para descobrir qual mercado sai mais barato.</p>
+        <div class="card">
+          <p class="summary-label">Resumo da cesta</p>
+          <p style="margin:4px 0 0;font-size:13px;" class="text-muted">Preencha preços nos produtos abaixo para descobrir qual mercado sai mais barato.</p>
+        </div>
       `;
     } else {
       const best = comparison.bestSingleMarket;
       const savingsText =
         comparison.savingsVsHighest > 0
-          ? `Economia de <strong class="tabular-nums">${formatBRL(comparison.savingsVsHighest)}</strong> (${formatNumberBR(comparison.savingsVsHighestPct, 1)}%) vs ${escapeHtml(comparison.highestComparable.name)}`
+          ? `Economia de ${formatBRL(comparison.savingsVsHighest)} (${formatNumberBR(comparison.savingsVsHighestPct, 0)}%) vs ${escapeHtml(comparison.highestComparable.name)}`
           : best.isFullCoverage
           ? 'Cesta completa com o menor valor total'
           : `Maior cobertura (${best.pricedCount}/${comparison.totalProducts} itens com preço)`;
 
-      const barsHtml = comparison.marketStats
-        .slice()
-        .sort((a, b) => {
-          if (a.pricedCount === 0 && b.pricedCount === 0) return 0;
-          if (a.pricedCount === 0) return 1;
-          if (b.pricedCount === 0) return -1;
-          if (a.isFullCoverage !== b.isFullCoverage) return a.isFullCoverage ? -1 : 1;
-          return a.total - b.total;
-        })
-        .map((stat) => {
-          const width = comparison.maxTotal > 0 && stat.pricedCount > 0 ? Math.max(8, Math.round((stat.total / comparison.maxTotal) * 100)) : 0;
+      const sortedStats = comparison.marketStats.slice().sort((a, b) => {
+        if (a.pricedCount === 0 && b.pricedCount === 0) return 0;
+        if (a.pricedCount === 0) return 1;
+        if (b.pricedCount === 0) return -1;
+        if (a.isFullCoverage !== b.isFullCoverage) return a.isFullCoverage ? -1 : 1;
+        return a.total - b.total;
+      });
+
+      const barsHtml = sortedStats
+        .map((stat, idx) => {
+          const width =
+            comparison.maxTotal > 0 && stat.pricedCount > 0
+              ? Math.max(10, Math.round((stat.total / comparison.maxTotal) * 100))
+              : 0;
           const isBest = stat.marketId === best.marketId;
+          const rankClass =
+            stat.pricedCount === 0
+              ? ''
+              : isBest
+              ? 'is-rank-1'
+              : idx === 1
+              ? 'is-rank-2'
+              : 'is-rank-3';
+          const totalColorClass =
+            stat.pricedCount === 0 ? 'text-muted' : isBest ? 'text-success' : idx === 1 ? 'text-warning' : 'text-error';
           return `
             <div class="market-bar-row">
               <div class="market-bar-meta">
                 <span class="market-bar-name">
                   ${escapeHtml(stat.name)}
-                  <span class="text-muted tabular-nums">(${stat.pricedCount}/${comparison.totalProducts})</span>
-                  ${isBest ? '<span class="badge badge-success">Melhor</span>' : ''}
+                  <span class="text-muted tabular-nums" style="font-weight:600;">(${stat.pricedCount}/${comparison.totalProducts})</span>
                 </span>
-                <strong class="tabular-nums">${stat.pricedCount > 0 ? formatBRL(stat.total) : '—'}</strong>
+                <strong class="tabular-nums ${totalColorClass}">${stat.pricedCount > 0 ? formatBRL(stat.total) : '—'}</strong>
               </div>
               <div class="market-bar-track">
-                <div class="market-bar-fill ${isBest ? 'is-best' : ''}" style="width: ${width}%"></div>
+                <div class="market-bar-fill ${rankClass}" style="width: ${width}%"></div>
               </div>
             </div>
           `;
@@ -1246,31 +1520,30 @@
         .join('');
 
       els.marketsSummary.innerHTML = `
-        <div class="card-accent-success" style="padding:12px;border-radius:12px;border:1px solid color-mix(in srgb, var(--success) 30%, transparent);">
-          <p class="summary-label text-success">Melhor mercado único</p>
-          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:18px;">${escapeHtml(best.name)}</strong>
-            <span class="summary-value-lg tabular-nums text-success">${formatBRL(best.total)}</span>
+        <div class="winner-card">
+          <span class="promo-ribbon">Melhor mercado único</span>
+          <div class="winner-title-row">
+            <strong class="winner-name">${escapeHtml(best.name)}</strong>
+            <span class="winner-total tabular-nums">${formatBRL(best.total)}</span>
           </div>
-          <p style="margin:4px 0 0;font-size:12px;">${savingsText}</p>
-        </div>
-        <div class="market-bar-list">${barsHtml}</div>
-        ${
-          comparison.mixedPricedCount > 0
-            ? `
-          <div class="mixed-basket-box">
-            <div>
-              <div style="font-weight:600;">Menor preço de cada item</div>
-              <div class="text-muted tabular-nums">
-                ${comparison.mixedPricedCount}/${comparison.totalProducts} itens
-                ${comparison.mixedExtraSavings > 0.01 ? ` · economia extra de ${formatBRL(comparison.mixedExtraSavings)}` : ''}
+          <span class="savings-pill tabular-nums">${savingsText}</span>
+          <div class="market-bar-list">${barsHtml}</div>
+          ${
+            comparison.mixedPricedCount > 0
+              ? `
+            <div class="mixed-basket-box">
+              <div>
+                <div style="font-weight:800;">Cesta mista (menor de cada)</div>
+                <div class="tabular-nums" style="opacity:0.86;">
+                  ${comparison.mixedPricedCount}/${comparison.totalProducts} itens${comparison.mixedExtraSavings > 0.01 ? ` · economia extra ${formatBRL(comparison.mixedExtraSavings)}` : ''}
+                </div>
               </div>
+              <strong class="tabular-nums" style="font-size:15px;">${formatBRL(comparison.mixedTotal)}</strong>
             </div>
-            <strong class="tabular-nums" style="font-size:15px;">${formatBRL(comparison.mixedTotal)}</strong>
-          </div>
-        `
-            : ''
-        }
+          `
+              : ''
+          }
+        </div>
       `;
     }
 
@@ -1326,6 +1599,8 @@
       .map((p) => {
         const detail = comparison.productDetails[p.id] || { minPrice: null, bestMarketIds: [] };
         const qty = Number(p.qty) > 0 ? Number(p.qty) : 1;
+        const cat = p.category || inferCategory(p.name);
+        const meta = getCategoryMeta(cat);
 
         const tiles = state.markets
           .map((m) => {
@@ -1343,13 +1618,10 @@
             const deltaPct = detail.minPrice > 0 ? (delta / detail.minPrice) * 100 : 0;
             return `
               <button type="button" class="market-price-tile ${isBest ? 'is-best' : ''}" data-action="edit-market-price" data-product-id="${escapeHtml(p.id)}" data-market-id="${escapeHtml(m.id)}">
+                ${isBest ? '<span class="tile-best-ribbon">Menor</span>' : ''}
                 <span class="tile-market">${escapeHtml(m.name)}</span>
                 <span class="tile-price tabular-nums ${isBest ? 'text-success' : ''}">${formatBRL(val)}</span>
-                ${
-                  isBest
-                    ? '<span class="tile-best-label">Menor preço</span>'
-                    : `<span class="tile-delta tabular-nums">+${formatBRL(delta)} · +${formatNumberBR(deltaPct, 0)}%</span>`
-                }
+                ${isBest ? '' : `<span class="tile-delta tabular-nums">+${formatNumberBR(deltaPct, 0)}%</span>`}
               </button>
             `;
           })
@@ -1359,8 +1631,9 @@
           <article class="card">
             <div class="product-card-head">
               <div style="min-width:0;">
-                <h3 class="product-title">${escapeHtml(p.name)}</h3>
-                <p class="product-sub">${escapeHtml(p.packageLabel || p.category || 'Comparação')} · ${formatNumberBR(qty, 0)}x na cesta</p>
+                <span class="cat-badge cat-${meta.slug}">${meta.iconSvg}<span>${escapeHtml(cat)}</span></span>
+                <h3 class="product-title">${escapeHtml(p.name)}${p.packageLabel ? ` · ${escapeHtml(p.packageLabel)}` : ''}</h3>
+                <p class="product-sub tabular-nums">${formatNumberBR(qty, 0)}x na cesta</p>
               </div>
               <button type="button" class="btn btn-ghost" data-action="edit-product" data-id="${escapeHtml(p.id)}">Editar</button>
             </div>
@@ -1371,7 +1644,7 @@
                 <span class="stepper-val tabular-nums">${formatNumberBR(qty, 0)}x</span>
                 <button type="button" class="stepper-btn" data-action="prod-qty-inc" data-id="${escapeHtml(p.id)}" aria-label="Aumentar quantidade">+</button>
               </div>
-              <button type="button" class="btn btn-secondary" data-action="send-to-list" data-id="${escapeHtml(p.id)}">
+              <button type="button" class="btn btn-primary btn-sm" data-action="send-to-list" data-id="${escapeHtml(p.id)}">
                 <span>Enviar p/ Lista</span>
               </button>
             </div>
@@ -1706,7 +1979,7 @@
         badge.className = 'badge badge-neutral tabular-nums';
       } else if (found.isWinner && result.status === 'winner') {
         badge.textContent = `${formatUnitPrice(found.unitPrice)}/${found.baseUnit}`;
-        badge.className = 'badge badge-success tabular-nums';
+        badge.className = 'badge badge-yellow tabular-nums';
       } else {
         badge.textContent = `${formatUnitPrice(found.unitPrice)}/${found.baseUnit}`;
         badge.className = 'badge badge-neutral tabular-nums';
@@ -1729,7 +2002,7 @@
       els.calcResults.innerHTML = `
         <div class="card">
           <p class="summary-label">Resultado</p>
-          <p style="margin:2px 0 0;font-size:17px;font-weight:700;">Empate no custo-benefício</p>
+          <p style="margin:2px 0 0;font-size:17px;font-weight:800;">Empate no custo-benefício</p>
           <p style="margin:4px 0 0;font-size:13px;" class="text-muted tabular-nums">Todas as opções saem por ${formatUnitPrice(sample.unitPrice)} / ${sample.baseUnit}</p>
         </div>
       `;
@@ -1743,11 +2016,11 @@
         : winner.label;
 
     const savingsLine = result.runnerUp
-      ? `Economia de <strong>${formatNumberBR(result.savingsVsRunnerUpPct, 1)}%</strong> vs ${escapeHtml(result.runnerUp.label)} (${formatUnitPrice(result.savingsVsRunnerUpPerBase)} a menos por ${result.mode.baseUnit})`
-      : '';
+      ? `Economia de ${formatNumberBR(result.savingsVsRunnerUpPct, 1)}% vs ${escapeHtml(result.runnerUp.label)} (${formatUnitPrice(result.savingsVsRunnerUpPerBase)}/${result.mode.baseUnit})`
+      : 'Melhor rendimento por quantidade';
 
     const rankedRows = result.ranked
-      .map((item) => {
+      .map((item, idx) => {
         const barPct = maxUnitPrice > 0 ? Math.max(12, Math.round((item.unitPrice / maxUnitPrice) * 100)) : 100;
         const totalLabel =
           item.packs > 1
@@ -1757,15 +2030,16 @@
           item.secondaryPrice != null
             ? ` · ${formatUnitPrice(item.secondaryPrice)}/${item.secondaryLabel}`
             : '';
+        const rankClass = item.isWinner ? 'is-rank-1' : idx === 1 ? 'is-rank-2' : 'is-rank-3';
 
         return `
           <div class="calc-rank-item">
             <div class="calc-rank-top">
-              <span style="font-weight:650;">${escapeHtml(item.label)} ${item.isWinner ? '<span class="badge badge-success">Melhor</span>' : ''}</span>
+              <span style="font-weight:700;">${escapeHtml(item.label)} ${item.isWinner ? '<span class="badge badge-yellow">Melhor</span>' : ''}</span>
               <strong class="tabular-nums ${item.isWinner ? 'text-success' : ''}">${formatUnitPrice(item.unitPrice)} / ${item.baseUnit}</strong>
             </div>
             <div class="market-bar-track">
-              <div class="market-bar-fill ${item.isWinner ? 'is-best' : ''}" style="width: ${barPct}%"></div>
+              <div class="market-bar-fill ${rankClass}" style="width: ${barPct}%"></div>
             </div>
             <div class="calc-rank-sub tabular-nums">
               <span>${totalLabel}${secondaryText}</span>
@@ -1777,13 +2051,13 @@
       .join('');
 
     els.calcResults.innerHTML = `
-      <div class="card card-accent-success">
-        <p class="summary-label text-success">Melhor custo-benefício</p>
-        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <strong style="font-size:18px;">${escapeHtml(winnerLabel)}</strong>
-          <span class="summary-value-lg tabular-nums text-success">${formatUnitPrice(winner.unitPrice)}<span style="font-size:13px;font-weight:600;">/${winner.baseUnit}</span></span>
+      <div class="winner-card">
+        <span class="promo-ribbon">Melhor custo-benefício</span>
+        <div class="winner-title-row">
+          <strong class="winner-name">${escapeHtml(winnerLabel)}</strong>
+          <span class="winner-total tabular-nums">${formatUnitPrice(winner.unitPrice)}<span style="font-size:13px;font-weight:700;">/${winner.baseUnit}</span></span>
         </div>
-        <p style="margin:4px 0 0;font-size:12px;" class="tabular-nums">${savingsLine}</p>
+        <span class="savings-pill tabular-nums">${savingsLine}</span>
         <div class="calc-rank-list">${rankedRows}</div>
         <button type="button" class="btn btn-primary btn-block" style="margin-top:12px;" data-action="calc-add-winner">
           Adicionar vencedor à Lista
@@ -1844,7 +2118,7 @@
           state.shoppingList = [];
           saveState();
           closeSheet();
-          renderLista();
+          renderActiveTab();
           showToast('Lista esvaziada');
         });
       }
@@ -1866,6 +2140,68 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && els.sheetBackdrop.classList.contains('is-open')) {
       closeSheet();
+    }
+  });
+
+  // Início events
+  els.homeQuickAddForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = els.homeQuickAddInput.value.trim();
+    if (!name) return;
+    const hint = findBestMarketHint(name);
+    state.shoppingList.unshift({
+      id: makeId('item'),
+      name,
+      category: inferCategory(name),
+      qty: 1,
+      unit: 'un',
+      unitPrice: hint ? hint.price : null,
+      checked: false,
+    });
+    els.homeQuickAddInput.value = '';
+    saveState();
+    renderInicio();
+    updateNavBadge();
+    showToast(hint ? `Adicionado (menor preço: ${formatBRL(hint.price)})` : 'Item adicionado à lista');
+  });
+
+  els.panelInicio.addEventListener('click', (e) => {
+    const goTabBtn = e.target.closest('[data-go-tab]');
+    if (goTabBtn) {
+      setActiveTab(goTabBtn.dataset.goTab);
+      return;
+    }
+
+    const aisleBtn = e.target.closest('[data-go-aisle]');
+    if (aisleBtn) {
+      const cat = aisleBtn.dataset.goAisle;
+      const hasItemsInCat = state.shoppingList.some((i) => i.category === cat);
+      if (hasItemsInCat) {
+        state.listaFilter = 'cat:' + cat;
+        setActiveTab('lista');
+      } else {
+        openItemSheet(null, cat);
+      }
+      return;
+    }
+
+    const actionEl = e.target.closest('[data-action]');
+    if (!actionEl) return;
+    const action = actionEl.dataset.action;
+    if (action === 'edit-budget') return openBudgetSheet();
+
+    const item = state.shoppingList.find((i) => i.id === actionEl.dataset.id);
+    if (!item) return;
+
+    if (action === 'toggle-item') {
+      item.checked = !item.checked;
+      saveState();
+      renderInicio();
+      updateNavBadge();
+    } else if (action === 'edit-item-price') {
+      openQuickPriceSheet(item.id);
+    } else if (action === 'edit-item') {
+      openItemSheet(item);
     }
   });
 

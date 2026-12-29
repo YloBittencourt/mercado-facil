@@ -1,7 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none">
-  <rect width="192" height="192" rx="44" fill="#15803D"/>
-  <path d="M52 80H140L130.5 134.5C129.3 141.1 123.6 146 116.8 146H75.2C68.4 146 62.7 141.1 61.5 134.5L52 80Z" fill="#FFFFFF" fill-opacity="0.96"/>
-  <path d="M72 80L86 52M120 80L106 52" stroke="#DCFCE7" stroke-width="10" stroke-linecap="round"/>
-  <rect x="40" y="72" width="112" height="16" rx="8" fill="#DCFCE7"/>
-  <path d="M79 102V128M96 102V128M113 102V128" stroke="#15803D" stroke-width="8" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="192" y2="192" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF5A1F"/>
+      <stop offset="100%" stop-color="#FF8A2B"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="44" fill="url(#bg)"/>
+  <path d="M52 80H140L130.5 134.5C129.3 141.1 123.6 146 116.8 146H75.2C68.4 146 62.7 141.1 61.5 134.5L52 80Z" fill="#FFFFFF"/>
+  <path d="M72 80L86 52M120 80L106 52" stroke="#FFD426" stroke-width="11" stroke-linecap="round"/>
+  <rect x="40" y="70" width="112" height="18" rx="9" fill="#FFD426"/>
+  <path d="M79 103V128M96 103V128M113 103V128" stroke="#FF5A1F" stroke-width="8" stroke-linecap="round"/>
 </svg>
